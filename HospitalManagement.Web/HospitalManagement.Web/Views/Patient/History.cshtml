@@ -1,0 +1,61 @@
+﻿@model IEnumerable<HospitalManagement.Web.Models.PatientVisit>
+
+@{
+    var patient = ViewBag.Patient;
+}
+
+<h2>Patient History</h2>
+
+<hr />
+
+<h4>@patient.Name</h4>
+
+<p><strong>UHID:</strong> @patient.Uhid</p>
+<p><strong>Phone:</strong> @patient.PhoneNumber</p>
+
+<br />
+
+<table class="table table-bordered">
+
+    <thead>
+        <tr>
+            <th>Visit Date</th>
+            <th>Doctor</th>
+            <th>Reason</th>
+            <th>Lab Receipt</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var visit in Model)
+        {
+            <tr>
+
+                <td>@visit.VisitDate</td>
+
+                <td>@visit.DoctorName</td>
+
+                <td>@visit.Tests</td>
+
+                <td>
+
+                    <a asp-controller="LabBooking"
+                       asp-action="PrintReceipt"
+                       asp-route-visitId="@visit.VisitId"
+                       class="btn btn-secondary btn-sm">
+                        Print Receipt
+                    </a>
+
+                </td>
+
+            </tr>
+        }
+
+    </tbody>
+
+</table>
+
+<a asp-action="Index" class="btn btn-primary">
+    Back
+</a>

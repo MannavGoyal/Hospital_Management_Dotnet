@@ -1,0 +1,65 @@
+﻿@{
+    ViewData["Title"] = "Hospital Management System";
+}
+
+<div class="text-center">
+    <h1>Hospital Management System</h1>
+
+    <br />
+
+    <div class="row">
+
+        <div class="col-md-3">
+            <div class="card bg-primary text-white mb-3">
+                <div class="card-body">
+                    <h5>Total Patients</h5>
+                    <h2>@ViewBag.TotalPatients</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-success text-white mb-3">
+                <div class="card-body">
+                    <h5>Total Doctors</h5>
+                    <h2>@ViewBag.TotalDoctors</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark mb-3">
+                <div class="card-body">
+                    <h5>Today's Visits</h5>
+                    <h2>@ViewBag.TodayVisits</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-danger text-white mb-3">
+                <div class="card-body">
+                    <h5>Today's Bookings</h5>
+                    <h2>@ViewBag.TodayBookings</h2>
+                </div>
+            </div>
+        </div>
+
+    <a asp-controller="Patient"
+       asp-action="Index"
+       class="btn btn-primary">
+        View Patients
+    </a>
+
+    <a asp-controller="Patient"
+       asp-action="Create"
+       class="btn btn-success">
+        Register Patient
+    </a>
+
+    <a asp-controller="Visit"
+       asp-action="ViewVisits"
+       class="btn btn-warning">
+        Patient Visits
+    </a>
+</div>

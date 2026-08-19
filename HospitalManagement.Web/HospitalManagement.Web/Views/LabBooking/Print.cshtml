@@ -1,0 +1,145 @@
+﻿@model HospitalManagement.Web.Models.LabBooking
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <title>Lab Test Receipt</title>
+
+    <style>
+
+        body{
+            font-family:Arial;
+            margin:40px;
+        }
+
+        .header{
+            text-align:center;
+            border-bottom:2px solid black;
+            margin-bottom:20px;
+            padding-bottom:10px;
+        }
+
+        .header h1{
+            margin:0;
+        }
+
+        .info{
+            margin-bottom:20px;
+        }
+
+        table{
+            width:100%;
+            border-collapse:collapse;
+        }
+
+        table,th,td{
+            border:1px solid black;
+        }
+
+        th,td{
+            padding:8px;
+        }
+
+        .total{
+            font-weight:bold;
+            background:#efefef;
+        }
+
+        .footer{
+            margin-top:50px;
+            text-align:right;
+        }
+
+        @@media print{
+
+            .no-print{
+                display:none;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+    <h1>INDUS HOSPITAL</h1>
+
+    <p>
+        Mohali, Punjab
+    </p>
+
+    <p>
+        Phone : +91-9876543210
+    </p>
+
+    <h2>LAB TEST RECEIPT</h2>
+
+</div>
+
+<div class="info">
+
+        <p><strong>UHID:</strong> @Model.Uhid</p>
+
+        <p><strong>Patient Name:</strong> @Model.PatientName</p>
+
+        <p><strong>Age:</strong> @ViewBag.Visit.Age</p>
+
+        <p><strong>Gender:</strong> @ViewBag.Visit.Gender</p>
+
+        <p><strong>Doctor:</strong> @ViewBag.Visit.DoctorName</p>
+
+        <p><strong>Booking Date:</strong> @Model.BookingDate</p>
+
+</div>
+
+<h4>Tests</h4>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Test Name</th>
+            <th>Price (₹)</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var test in ViewBag.Tests)
+        {
+            <tr>
+                <td>@test.TestName</td>
+                <td>₹ @test.Price</td>
+            </tr>
+        }
+
+        <tr class="table-warning">
+            <th>Total</th>
+            <th>₹ @ViewBag.Total</th>
+        </tr>
+    </tbody>
+</table>
+
+    <br />
+
+    <h4 style="text-align:right">
+        Authorized Signature
+    </h4>
+
+    <br />
+
+    <button onclick="window.print()"
+            class="btn btn-primary no-print">
+        Print Receipt
+    </button>
+
+</body>
+
+</html>

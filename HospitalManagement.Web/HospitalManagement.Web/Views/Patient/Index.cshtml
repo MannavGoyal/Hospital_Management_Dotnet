@@ -1,0 +1,92 @@
+﻿@model IEnumerable<HospitalManagement.Web.Models.Patient>
+
+@{
+    ViewData["Title"] = "Patients";
+}
+
+<h2>Patients</h2>
+
+<p>
+    <a asp-action="Create" class="btn btn-success">
+        Register New Patient
+    </a>
+</p>
+
+<form asp-action="Search" method="get" class="mb-3">
+
+    <input type="text"
+           name="searchText"
+           class="form-control"
+           placeholder="Search by Name or Phone Number" />
+
+    <br />
+
+    <button type="submit"
+            class="btn btn-primary">
+        Search
+    </button>
+
+    <a asp-action="Index"
+       class="btn btn-secondary">
+        Clear
+    </a>
+
+</form>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>UHID</th>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Gender</th>
+            <th>Phone Number</th>
+            <th>Doctor</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var patient in Model)
+        {
+            <tr>
+                <td>@patient.Id</td>
+                <td>@patient.Uhid</td>
+                <td>@patient.Name</td>
+                <td>@patient.Age</td>
+                <td>@patient.Gender</td>
+                <td>@patient.PhoneNumber</td>
+                <td>@patient.Doctor?.DoctorName</td>
+
+                <td>
+                    <a asp-action="Edit"
+                       asp-route-id="@patient.Id"
+                       class="btn btn-primary btn-sm">
+                        Edit
+                    </a>
+
+                    <a asp-action="Delete"
+                       asp-route-id="@patient.Id"
+                       class="btn btn-danger btn-sm">
+                        Delete
+                    </a>
+
+                    <a asp-controller="Patient"
+                       asp-action="History"
+                       asp-route-id="@item.Id"
+                       class="btn btn-info">
+                        History
+                    </a>
+
+                    <a asp-controller="Visit"
+                       asp-action="AddVisit"
+                       asp-route-patientId="@patient.Id"
+                       class="btn btn-warning btn-sm">
+                        Add Visit
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

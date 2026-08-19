@@ -1,0 +1,87 @@
+﻿@model HospitalManagement.Web.Models.PatientVisit
+
+@{
+    ViewData["Title"] = "Add Visit";
+}
+
+<h2>Add Patient Visit</h2>
+
+<form asp-controller="Visit"
+      asp-action="AddVisit"
+      method="post">
+
+    <div class="mb-3">
+        <label>UHID</label>
+        <input asp-for="Uhid" class="form-control" readonly />
+    </div>
+
+    <div class="mb-3">
+        <label>Patient Name</label>
+        <input asp-for="PatientName" class="form-control" readonly />
+    </div>
+
+    <div class="mb-3">
+        <label>Age</label>
+        <input asp-for="Age" class="form-control" readonly />
+    </div>
+
+    <div class="mb-3">
+        <label>Gender</label>
+        <input asp-for="Gender" class="form-control" readonly />
+    </div>
+
+    <div class="mb-3">
+        <label>Phone Number</label>
+        <input asp-for="PhoneNumber" class="form-control" readonly />
+    </div>
+
+    <div class="mb-3">
+        <label>Doctor</label>
+
+        <select asp-for="DoctorName" class="form-control">
+            <option value="">Select Doctor</option>
+
+            @foreach (var doctor in ViewBag.Doctors)
+            {
+                <option value="@doctor.DoctorName">
+                    @doctor.DoctorName
+                </option>
+            }
+        </select>
+
+        <span asp-validation-for="DoctorName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label>Reason</label>
+
+        <input asp-for="Tests"
+               class="form-control"
+               placeholder="Consultation, Fever, Routine Checkup..." />
+
+        <span asp-validation-for="Tests"
+              class="text-danger"></span>
+    </div>
+
+    <button type="submit"
+            name="action"
+            value="SaveVisit"
+            class="btn btn-primary">
+        Save Visit
+    </button>
+
+    <button type="submit"
+            name="action"
+            value="BookTests"
+            class="btn btn-success">
+        Book Tests
+    </button>
+
+    <a asp-controller="Patient"
+       asp-action="Index"
+       class="btn btn-secondary">
+        Back
+    </a>
+
+
+</form>
