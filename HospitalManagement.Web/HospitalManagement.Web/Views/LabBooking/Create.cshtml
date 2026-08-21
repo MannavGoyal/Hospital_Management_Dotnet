@@ -9,12 +9,12 @@
 
     <div class="mb-3">
         <label>UHID</label>
-        <input asp-for="Uhid" class="form-control" />
+        <input asp-for="Uhid" class="form-control" readonly />
     </div>
 
     <div class="mb-3">
         <label>Patient Name</label>
-        <input asp-for="PatientName" class="form-control" />
+        <input asp-for="PatientName" class="form-control" readonly />
     </div>
 
     <div class="mb-3">
@@ -27,37 +27,16 @@
 
     <h4>Select Tests</h4>
 
-    <div class="form-check">
-        <input class="form-check-input"
-               type="checkbox"
-               name="selectedTests"
-               value="CBC" />
-        <label class="form-check-label">CBC</label>
-    </div>
-
-    <div class="form-check">
-        <input class="form-check-input"
-               type="checkbox"
-               name="selectedTests"
-               value="X-Ray" />
-        <label class="form-check-label">X-Ray</label>
-    </div>
-
-    <div class="form-check">
-        <input class="form-check-input"
-               type="checkbox"
-               name="selectedTests"
-               value="Urine" />
-        <label class="form-check-label">Urine</label>
-    </div>
-
-    <div class="form-check">
-        <input class="form-check-input"
-               type="checkbox"
-               name="selectedTests"
-               value="Liver Function" />
-        <label class="form-check-label">Liver Function</label>
-    </div>
+    @foreach (var test in (IEnumerable<HospitalManagement.Web.Models.TestMaster>)ViewBag.Tests)
+    {
+        <div class="form-check">
+            <input class="form-check-input"
+                   type="checkbox"
+                   name="selectedTests"
+                   value="@test.TestName" />
+            <label class="form-check-label">@test.TestName</label>
+        </div>
+    }
 
     <button type="submit" class="btn btn-primary">
         Save Booking

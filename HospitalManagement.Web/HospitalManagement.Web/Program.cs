@@ -1,17 +1,23 @@
 using HospitalManagement.Web.Models;
-using Microsoft.EntityFrameworkCore;
-
-using HospitalManagement.Web.Models;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+var connectionString = builder.Configuration.GetConnectionString("HospitalDB");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Connection string 'HospitalDB' is not configured.");
+}
 
 builder.Services.AddDbContext<HospitalDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("HospitalDB")));
+    options.UseSqlServer(connectionString));
 
 var app = builder.Build();
 

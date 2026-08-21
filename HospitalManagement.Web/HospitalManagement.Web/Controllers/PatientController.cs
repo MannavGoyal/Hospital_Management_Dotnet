@@ -71,8 +71,13 @@ public class PatientController : Controller
         return View(patient);
     }
 
-    public IActionResult Search(string searchText)
+    public IActionResult Search(string? searchText)
     {
+        if (string.IsNullOrWhiteSpace(searchText))
+        {
+            return RedirectToAction(nameof(Index));
+        }
+
         var patients = _context.Patients
             .Include(p => p.Doctor)
             .Where(p =>
