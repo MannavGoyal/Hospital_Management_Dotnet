@@ -1,17 +1,20 @@
 using HospitalManagement.Web.Models;
 using Microsoft.EntityFrameworkCore;
 
-using HospitalManagement.Web.Models;
-using Microsoft.EntityFrameworkCore;
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+var connectionString = builder.Configuration.GetConnectionString("HospitalDB");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "The 'HospitalDB' connection string is missing or empty.");
+}
+
 builder.Services.AddDbContext<HospitalDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("HospitalDB")));
+    options.UseSqlServer(connectionString));
 
 var app = builder.Build();
 
@@ -24,6 +27,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
 app.UseRouting();
 
 app.UseAuthorization();

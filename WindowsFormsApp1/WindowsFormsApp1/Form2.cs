@@ -1,161 +1,173 @@
-﻿    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel;
-    using System.Data;
-    using System.Data.SqlClient;
-    using System.Drawing;
-    using System.Linq;
-    using System.Text;
-    using System.Threading.Tasks;
-    using System.Windows.Forms;
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 
-    namespace WindowsFormsApp1
+namespace WindowsFormsApp1
+{
+    public partial class LabBookingForm : Form
     {
-        public partial class LabBookingForm : Form
+        private bool _autoAddVisit = false;
+        private string _initialUhid = string.Empty;
+        private string _initialPatientName = string.Empty;
+
+        public LabBookingForm()
         {
-            private bool _autoAddVisit = false;
-            private string _initialUhid = string.Empty;
-            private string _initialPatientName = string.Empty;
-            public LabBookingForm()
-            {
-                InitializeComponent();
-                this.Shown += LabBookingForm_Shown;
-            }
+            InitializeComponent();
+            this.Shown += LabBookingForm_Shown;
+        }
 
-            public LabBookingForm(string uhid, string patientName)
-            {
-                InitializeComponent();
+        public LabBookingForm(string uhid, string patientName)
+        {
+            InitializeComponent();
 
-                txtUHID.Text = uhid;
-                txtPatientName.Text = patientName;
-                this.Shown += LabBookingForm_Shown;
-            }
+            txtUHID.Text = uhid;
+            txtPatientName.Text = patientName;
+            this.Shown += LabBookingForm_Shown;
+        }
 
-            public LabBookingForm(string uhid, string patientName, bool autoAddVisit)
-            {
-                InitializeComponent();
+        public LabBookingForm(string uhid, string patientName, bool autoAddVisit)
+        {
+            InitializeComponent();
 
-                _initialUhid = uhid;
-                _initialPatientName = patientName;
-                _autoAddVisit = autoAddVisit;
+            _initialUhid = uhid;
+            _initialPatientName = patientName;
+            _autoAddVisit = autoAddVisit;
 
-                txtUHID.Text = uhid;
-                txtPatientName.Text = patientName;
-                this.Shown += LabBookingForm_Shown;
-            }
+            txtUHID.Text = uhid;
+            txtPatientName.Text = patientName;
+            this.Shown += LabBookingForm_Shown;
+        }
 
-            private void btnBookTests_Click(object sender, EventArgs e)
-            {
-                string connectionString =
-                    "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
-
-                using (SqlConnection connection =
-                    new SqlConnection(connectionString))
+        private void btnBookTests_Click(object sender, EventArgs e)
+        {
+            OperationExecutor.Run(
+                "Book lab tests",
+                delegate
                 {
-                    connection.Open();
+                    if (checkedListBoxTests.CheckedItems.Count == 0)
+                    {
+                        MessageBox.Show("Please select at least one test.");
+                        return;
+                    }
 
-                // Get latest VisitID
+                    string connectionString =
+                        "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
 
-                string visitQuery =
-                @"SELECT TOP 1 VisitID
+                    using (SqlConnection connection = new SqlConnection(connectionString))
+                    {
+                        connection.Open();
+
+                        // Get latest VisitID
+
+                        string visitQuery =
+                            @"SELECT TOP 1 VisitID
                 FROM PatientVisits
                 WHERE UHID = @uhid
                 ORDER BY VisitID DESC";
 
-                SqlCommand visitCmd =
-                    new SqlCommand(visitQuery, connection);
+                        SqlCommand visitCmd = new SqlCommand(visitQuery, connection);
 
-                visitCmd.Parameters.AddWithValue(
-                    "@uhid",
-                    txtUHID.Text);
+                        visitCmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
 
-                object visitResult =
-                    visitCmd.ExecuteScalar();
+                        object visitResult = visitCmd.ExecuteScalar();
 
-                if (visitResult == null)
-                {
-                    // If no visit exists, try to create one automatically using available UHID/patient name
-                    try
-                    {
-                        AddVisitForUhid(txtUHID.Text, txtPatientName.Text);
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("Failed to create visit: " + ex.Message);
-                        return;
-                    }
+                        if (visitResult == null)
+                        {
+                            // If no visit exists, try to create one automatically using available UHID/patient name
+                            AddVisitForUhid(txtUHID.Text, txtPatientName.Text);
 
-                    // re-query the latest VisitID
-                    visitResult = visitCmd.ExecuteScalar();
-                    if (visitResult == null)
-                    {
-                        MessageBox.Show("No visit found for this patient.");
-                        return;
-                    }
-                }
+                            // re-query the latest VisitID
+                            visitResult = visitCmd.ExecuteScalar();
+                            if (visitResult == null)
+                            {
+                                MessageBox.Show("No visit found for this patient.");
+                                return;
+                            }
+                        }
 
-                int visitId = Convert.ToInt32(visitResult);
+                        int visitId = Convert.ToInt32(visitResult);
 
-                // Insert booking
+                        using (SqlTransaction transaction = connection.BeginTransaction())
+                        {
+                            // Insert booking
 
-                string parentQuery =
-                @"INSERT INTO LabBooking
+                            string parentQuery =
+                                @"INSERT INTO LabBooking
 (UHID, PatientName, BookingDate, VisitID)
 OUTPUT INSERTED.BookingID
 VALUES
 (@uhid, @name, GETDATE(), @visitid)";
 
-                SqlCommand parentCmd =
-                    new SqlCommand(parentQuery, connection);
+                            SqlCommand parentCmd = new SqlCommand(
+                                parentQuery,
+                                connection,
+                                transaction
+                            );
 
-                parentCmd.Parameters.AddWithValue(
-                    "@uhid",
-                    txtUHID.Text);
+                            parentCmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
 
-                parentCmd.Parameters.AddWithValue(
-                    "@name",
-                    txtPatientName.Text);
+                            parentCmd.Parameters.AddWithValue("@name", txtPatientName.Text);
 
-                parentCmd.Parameters.AddWithValue(
-                    "@visitid",
-                    visitId);
+                            parentCmd.Parameters.AddWithValue("@visitid", visitId);
 
-                int bookingId =
-                    Convert.ToInt32(parentCmd.ExecuteScalar());
+                            int bookingId = Convert.ToInt32(parentCmd.ExecuteScalar());
 
-                foreach (var item in checkedListBoxTests.CheckedItems)
-                    {
-                        string childQuery =
-                        @"INSERT INTO LabBookingTests
+                            foreach (var item in checkedListBoxTests.CheckedItems)
+                            {
+                                string childQuery =
+                                    @"INSERT INTO LabBookingTests
                   (BookingID, TestName)
                   VALUES
                   (@bookingId, @testName)";
 
-                        SqlCommand childCmd =
-                            new SqlCommand(childQuery, connection);
+                                using (
+                                    SqlCommand childCmd = new SqlCommand(
+                                        childQuery,
+                                        connection,
+                                        transaction
+                                    )
+                                )
+                                {
+                                    childCmd.Parameters.AddWithValue("@bookingId", bookingId);
+                                    childCmd.Parameters.AddWithValue("@testName", item.ToString());
 
-                        childCmd.Parameters.AddWithValue("@bookingId", bookingId);
-                        childCmd.Parameters.AddWithValue("@testName", item.ToString());
+                                    if (childCmd.ExecuteNonQuery() == 0)
+                                        throw new InvalidOperationException(
+                                            "A selected test could not be booked."
+                                        );
+                                }
+                            }
 
-                        childCmd.ExecuteNonQuery();
+                            transaction.Commit();
+                            MessageBox.Show("Tests booked successfully!");
+                        }
                     }
-
-                    MessageBox.Show("Tests booked successfully!");
                 }
-            }
+            );
+        }
 
-            private void btnViewBooking_Click(object sender, EventArgs e)
-            {
-                string connectionString =
-                    "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
-
-                using (SqlConnection connection =
-                    new SqlConnection(connectionString))
+        private void btnViewBooking_Click(object sender, EventArgs e)
+        {
+            OperationExecutor.Run(
+                "View lab bookings",
+                delegate
                 {
-                    connection.Open();
+                    string connectionString =
+                        "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
 
-                    string query =
-                    @"SELECT
+                    using (SqlConnection connection = new SqlConnection(connectionString))
+                    {
+                        connection.Open();
+
+                        string query =
+                            @"SELECT
                       b.UHID,
                       b.PatientName,
                       t.TestName,
@@ -164,178 +176,272 @@ VALUES
                       INNER JOIN LabBookingTests t
                       ON b.BookingID = t.BookingID";
 
-                    SqlDataAdapter adapter =
-                        new SqlDataAdapter(query, connection);
+                        SqlDataAdapter adapter = new SqlDataAdapter(query, connection);
 
-                    DataTable table = new DataTable();
+                        DataTable table = new DataTable();
 
-                    adapter.Fill(table);
+                        adapter.Fill(table);
 
-                    dataGridView1.DataSource = table;
-                    // Ensure wrapped cells and auto-sized rows so long test lists are visible
-                    dataGridView1.AutoSizeRowsMode = System.Windows.Forms.DataGridViewAutoSizeRowsMode.AllCells;
-                    dataGridView1.DefaultCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-                    if (dataGridView1.Columns["TestName"] != null)
-                    {
-                        var c = dataGridView1.Columns["TestName"];
-                        c.AutoSizeMode = System.Windows.Forms.DataGridViewAutoSizeColumnMode.Fill;
-                        c.DefaultCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-                    }
-                    if (dataGridView1.Columns["Tests"] != null)
-                    {
-                        var c = dataGridView1.Columns["Tests"];
-                        c.AutoSizeMode = System.Windows.Forms.DataGridViewAutoSizeColumnMode.Fill;
-                        c.DefaultCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-                    }
+                        dataGridView1.DataSource = table;
+                        // Ensure wrapped cells and auto-sized rows so long test lists are visible
+                        dataGridView1.AutoSizeRowsMode = System
+                            .Windows
+                            .Forms
+                            .DataGridViewAutoSizeRowsMode
+                            .AllCells;
+                        dataGridView1.DefaultCellStyle.WrapMode = System
+                            .Windows
+                            .Forms
+                            .DataGridViewTriState
+                            .True;
+                        if (dataGridView1.Columns["TestName"] != null)
+                        {
+                            var c = dataGridView1.Columns["TestName"];
+                            c.AutoSizeMode = System
+                                .Windows
+                                .Forms
+                                .DataGridViewAutoSizeColumnMode
+                                .Fill;
+                            c.DefaultCellStyle.WrapMode = System
+                                .Windows
+                                .Forms
+                                .DataGridViewTriState
+                                .True;
+                        }
+                        if (dataGridView1.Columns["Tests"] != null)
+                        {
+                            var c = dataGridView1.Columns["Tests"];
+                            c.AutoSizeMode = System
+                                .Windows
+                                .Forms
+                                .DataGridViewAutoSizeColumnMode
+                                .Fill;
+                            c.DefaultCellStyle.WrapMode = System
+                                .Windows
+                                .Forms
+                                .DataGridViewTriState
+                                .True;
+                        }
 
-                    // Make sure the Tests column wraps and fills remaining space
-                    dataGridView1.AutoSizeRowsMode = System.Windows.Forms.DataGridViewAutoSizeRowsMode.AllCells;
-                    dataGridView1.DefaultCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-                    if (dataGridView1.Columns["TestName"] != null)
-                    {
-                        var c = dataGridView1.Columns["TestName"];
-                        c.AutoSizeMode = System.Windows.Forms.DataGridViewAutoSizeColumnMode.Fill;
-                        c.DefaultCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-                    }
-                    if (dataGridView1.Columns["Tests"] != null)
-                    {
-                        var c = dataGridView1.Columns["Tests"];
-                        c.AutoSizeMode = System.Windows.Forms.DataGridViewAutoSizeColumnMode.Fill;
-                        c.DefaultCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+                        // Make sure the Tests column wraps and fills remaining space
+                        dataGridView1.AutoSizeRowsMode = System
+                            .Windows
+                            .Forms
+                            .DataGridViewAutoSizeRowsMode
+                            .AllCells;
+                        dataGridView1.DefaultCellStyle.WrapMode = System
+                            .Windows
+                            .Forms
+                            .DataGridViewTriState
+                            .True;
+                        if (dataGridView1.Columns["TestName"] != null)
+                        {
+                            var c = dataGridView1.Columns["TestName"];
+                            c.AutoSizeMode = System
+                                .Windows
+                                .Forms
+                                .DataGridViewAutoSizeColumnMode
+                                .Fill;
+                            c.DefaultCellStyle.WrapMode = System
+                                .Windows
+                                .Forms
+                                .DataGridViewTriState
+                                .True;
+                        }
+                        if (dataGridView1.Columns["Tests"] != null)
+                        {
+                            var c = dataGridView1.Columns["Tests"];
+                            c.AutoSizeMode = System
+                                .Windows
+                                .Forms
+                                .DataGridViewAutoSizeColumnMode
+                                .Fill;
+                            c.DefaultCellStyle.WrapMode = System
+                                .Windows
+                                .Forms
+                                .DataGridViewTriState
+                                .True;
+                        }
                     }
                 }
-            }
+            );
+        }
 
-            private void btnDelete_Click(object sender, EventArgs e)
-            {
-                string connectionString =
-                    "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
-
-                using (SqlConnection connection =
-                    new SqlConnection(connectionString))
+        private void btnDelete_Click(object sender, EventArgs e)
+        {
+            OperationExecutor.Run(
+                "Delete lab booking",
+                delegate
                 {
-                    connection.Open();
+                    string connectionString =
+                        "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
 
-                    string getBookingId =
-                    "SELECT BookingID FROM LabBooking WHERE UHID=@uhid";
-
-                    SqlCommand cmd =
-                        new SqlCommand(getBookingId, connection);
-
-                    cmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
-
-                    object result = cmd.ExecuteScalar();
-
-                    if (result != null)
+                    using (SqlConnection connection = new SqlConnection(connectionString))
                     {
+                        connection.Open();
+
+                        string getBookingId = "SELECT BookingID FROM LabBooking WHERE UHID=@uhid";
+
+                        SqlCommand cmd = new SqlCommand(getBookingId, connection);
+
+                        cmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
+
+                        object result = cmd.ExecuteScalar();
+
+                        if (result != null)
+                        {
+                            int bookingId = Convert.ToInt32(result);
+                            using (SqlTransaction transaction = connection.BeginTransaction())
+                            {
+                                using (
+                                    SqlCommand childDelete = new SqlCommand(
+                                        "DELETE FROM LabBookingTests WHERE BookingID=@id",
+                                        connection,
+                                        transaction
+                                    )
+                                )
+                                {
+                                    childDelete.Parameters.AddWithValue("@id", bookingId);
+                                    childDelete.ExecuteNonQuery();
+                                }
+
+                                using (
+                                    SqlCommand parentDelete = new SqlCommand(
+                                        "DELETE FROM LabBooking WHERE BookingID=@id",
+                                        connection,
+                                        transaction
+                                    )
+                                )
+                                {
+                                    parentDelete.Parameters.AddWithValue("@id", bookingId);
+                                    if (parentDelete.ExecuteNonQuery() == 0)
+                                        throw new InvalidOperationException(
+                                            "The lab booking could not be deleted."
+                                        );
+                                }
+
+                                transaction.Commit();
+                                MessageBox.Show("Booking deleted.");
+                            }
+                        }
+                        else
+                        {
+                            MessageBox.Show("Booking not found.");
+                        }
+                    }
+                }
+            );
+        }
+
+        private void btnUpdate_Click(object sender, EventArgs e)
+        {
+            OperationExecutor.Run(
+                "Update lab booking",
+                delegate
+                {
+                    string connectionString =
+                        "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
+
+                    using (SqlConnection connection = new SqlConnection(connectionString))
+                    {
+                        connection.Open();
+
+                        // Get BookingID
+                        string getBookingQuery =
+                            "SELECT BookingID FROM LabBooking WHERE UHID=@uhid";
+
+                        SqlCommand getCmd = new SqlCommand(getBookingQuery, connection);
+
+                        getCmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
+
+                        object result = getCmd.ExecuteScalar();
+
+                        if (result == null)
+                        {
+                            MessageBox.Show("Booking not found.");
+                            return;
+                        }
+
                         int bookingId = Convert.ToInt32(result);
 
-                        SqlCommand childDelete =
-                            new SqlCommand(
-                            "DELETE FROM LabBookingTests WHERE BookingID=@id",
-                            connection);
+                        using (SqlTransaction transaction = connection.BeginTransaction())
+                        {
+                            // Update patient name
+                            string updateParent =
+                                "UPDATE LabBooking SET PatientName=@name WHERE BookingID=@id";
 
-                        childDelete.Parameters.AddWithValue("@id", bookingId);
-                        childDelete.ExecuteNonQuery();
+                            SqlCommand parentCmd = new SqlCommand(
+                                updateParent,
+                                connection,
+                                transaction
+                            );
 
-                        SqlCommand parentDelete =
-                            new SqlCommand(
-                            "DELETE FROM LabBooking WHERE BookingID=@id",
-                            connection);
+                            parentCmd.Parameters.AddWithValue("@name", txtPatientName.Text);
+                            parentCmd.Parameters.AddWithValue("@id", bookingId);
 
-                        parentDelete.Parameters.AddWithValue("@id", bookingId);
-                        parentDelete.ExecuteNonQuery();
+                            if (parentCmd.ExecuteNonQuery() == 0)
+                                throw new InvalidOperationException(
+                                    "The lab booking could not be updated."
+                                );
 
-                        MessageBox.Show("Booking deleted.");
-                    }
-                }
-            }
+                            // Delete old tests
+                            string deleteTests = "DELETE FROM LabBookingTests WHERE BookingID=@id";
 
-            private void btnUpdate_Click(object sender, EventArgs e)
-            {
+                            SqlCommand deleteCmd = new SqlCommand(
+                                deleteTests,
+                                connection,
+                                transaction
+                            );
 
-                string connectionString =
-                    "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
+                            deleteCmd.Parameters.AddWithValue("@id", bookingId);
 
-                using (SqlConnection connection =
-                    new SqlConnection(connectionString))
-                {
-                    connection.Open();
+                            deleteCmd.ExecuteNonQuery();
 
-                    // Get BookingID
-                    string getBookingQuery =
-                        "SELECT BookingID FROM LabBooking WHERE UHID=@uhid";
-
-                    SqlCommand getCmd =
-                        new SqlCommand(getBookingQuery, connection);
-
-                    getCmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
-
-                    object result = getCmd.ExecuteScalar();
-
-                    if (result == null)
-                    {
-                        MessageBox.Show("Booking not found.");
-                        return;
-                    }
-
-                    int bookingId = Convert.ToInt32(result);
-
-                    // Update patient name
-                    string updateParent =
-                        "UPDATE LabBooking SET PatientName=@name WHERE BookingID=@id";
-
-                    SqlCommand parentCmd =
-                        new SqlCommand(updateParent, connection);
-
-                    parentCmd.Parameters.AddWithValue("@name", txtPatientName.Text);
-                    parentCmd.Parameters.AddWithValue("@id", bookingId);
-
-                    parentCmd.ExecuteNonQuery();
-
-                    // Delete old tests
-                    string deleteTests =
-                        "DELETE FROM LabBookingTests WHERE BookingID=@id";
-
-                    SqlCommand deleteCmd =
-                        new SqlCommand(deleteTests, connection);
-
-                    deleteCmd.Parameters.AddWithValue("@id", bookingId);
-
-                    deleteCmd.ExecuteNonQuery();
-
-                    // Insert newly selected tests
-                    foreach (var item in checkedListBoxTests.CheckedItems)
-                    {
-                        string insertTest =
-                            @"INSERT INTO LabBookingTests
+                            // Insert newly selected tests
+                            foreach (var item in checkedListBoxTests.CheckedItems)
+                            {
+                                string insertTest =
+                                    @"INSERT INTO LabBookingTests
                       (BookingID, TestName)
                       VALUES
                       (@bookingId, @testName)";
 
-                        SqlCommand testCmd =
-                            new SqlCommand(insertTest, connection);
+                                using (
+                                    SqlCommand testCmd = new SqlCommand(
+                                        insertTest,
+                                        connection,
+                                        transaction
+                                    )
+                                )
+                                {
+                                    testCmd.Parameters.AddWithValue("@bookingId", bookingId);
+                                    testCmd.Parameters.AddWithValue("@testName", item.ToString());
 
-                        testCmd.Parameters.AddWithValue("@bookingId", bookingId);
-                        testCmd.Parameters.AddWithValue("@testName", item.ToString());
+                                    if (testCmd.ExecuteNonQuery() == 0)
+                                        throw new InvalidOperationException(
+                                            "A selected test could not be saved."
+                                        );
+                                }
+                            }
 
-                        testCmd.ExecuteNonQuery();
+                            transaction.Commit();
+                            MessageBox.Show("Booking updated successfully!");
+                        }
                     }
-
-                    MessageBox.Show("Booking updated successfully!");
                 }
-            }
+            );
+        }
 
-            private void LabBookingForm_Click(object sender, EventArgs e)
-            {
-            }
+        private void LabBookingForm_Click(object sender, EventArgs e) { }
 
-            private void label1_Click(object sender, EventArgs e)
-            {
+        private void label1_Click(object sender, EventArgs e) { }
 
-            }
-
-            private void printDocument1_PrintPage(object sender, System.Drawing.Printing.PrintPageEventArgs e)
+        private void printDocument1_PrintPage(
+            object sender,
+            System.Drawing.Printing.PrintPageEventArgs e
+        )
+        {
+            try
             {
                 string report = "";
 
@@ -349,90 +455,106 @@ VALUES
                     report = report + item.ToString() + "\n";
                 }
 
-                e.Graphics.DrawString(
-                    report,
-                    new Font("Arial", 12),
-                    Brushes.Black,
-                    50, 50
-                    );
-            }
-
-            private void btnPrint_Click(object sender, EventArgs e)
-            {
-                PrintDialog pd = new PrintDialog();
-                pd.Document = printDocument1;
-
-                if (pd.ShowDialog() == DialogResult.OK)
+                using (Font font = new Font("Arial", 12))
                 {
-                    printDocument1.Print();
+                    e.Graphics.DrawString(report, font, Brushes.Black, 50, 50);
                 }
             }
-
-            private void btnSearch_Click(object sender, EventArgs e)
+            catch (Exception exception)
             {
-               string connectionString =
-                "Server=localhost;" +
-                "Database=HospitalDB;" +
-                "Trusted_Connection=True;" +
-                "TrustServerCertificate=True";
+                OperationExecutor.Report("Print lab report", exception);
+            }
+        }
 
-                using (SqlConnection connection = new SqlConnection(connectionString))
+        private void btnPrint_Click(object sender, EventArgs e)
+        {
+            OperationExecutor.Run(
+                "Print lab report",
+                delegate
                 {
-                    connection.Open();
-
-                    for (int i = 0; i < checkedListBoxTests.Items.Count; i++)
+                    PrintDialog pd = new PrintDialog();
+                    using (pd)
                     {
-                        checkedListBoxTests.SetItemChecked(i, false);
+                        pd.Document = printDocument1;
+
+                        if (pd.ShowDialog() == DialogResult.OK)
+                        {
+                            printDocument1.Print();
+                        }
                     }
+                }
+            );
+        }
 
-                    string parentQuery = "SELECT PatientName FROM LabBooking WHERE UHID = @uhid";
+        private void btnSearch_Click(object sender, EventArgs e)
+        {
+            OperationExecutor.Run(
+                "Search lab booking",
+                delegate
+                {
+                    string connectionString =
+                        "Server=localhost;"
+                        + "Database=HospitalDB;"
+                        + "Trusted_Connection=True;"
+                        + "TrustServerCertificate=True";
 
-                    SqlCommand parentcmd = new SqlCommand(parentQuery, connection);
-
-                    parentcmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
-
-                    object result = parentcmd.ExecuteScalar();
-
-                    if (result == null)
+                    using (SqlConnection connection = new SqlConnection(connectionString))
                     {
-                        MessageBox.Show("Patient Not Found");
-                        return;
-                    }
+                        connection.Open();
 
-                    txtPatientName.Text = result.ToString();
+                        for (int i = 0; i < checkedListBoxTests.Items.Count; i++)
+                        {
+                            checkedListBoxTests.SetItemChecked(i, false);
+                        }
 
-                    string childQuery =
-                        @"SELECT t.TestName
+                        string parentQuery =
+                            "SELECT PatientName FROM LabBooking WHERE UHID = @uhid";
+
+                        SqlCommand parentcmd = new SqlCommand(parentQuery, connection);
+
+                        parentcmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
+
+                        object result = parentcmd.ExecuteScalar();
+
+                        if (result == null)
+                        {
+                            MessageBox.Show("Patient Not Found");
+                            return;
+                        }
+
+                        txtPatientName.Text = result.ToString();
+
+                        string childQuery =
+                            @"SELECT t.TestName
                         FROM LabBooking b
                         INNER JOIN LabBookingTests t
                         ON b.BookingID = t.BookingID
                         WHERE b.UHID = @uhid";
 
-                    SqlCommand childcmd = new SqlCommand(childQuery, connection);
+                        SqlCommand childcmd = new SqlCommand(childQuery, connection);
 
-                    childcmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
+                        childcmd.Parameters.AddWithValue("@uhid", txtUHID.Text);
 
-                    SqlDataReader reader = childcmd.ExecuteReader();
-
-                    while (reader.Read()) 
-                    {
-                        string testname = reader["TestName"].ToString();
-
-                        for(int i = 0; i < checkedListBoxTests.Items.Count; i++)
+                        using (SqlDataReader reader = childcmd.ExecuteReader())
                         {
-                            if (checkedListBoxTests.Items[i].ToString() == testname)
+                            while (reader.Read())
                             {
-                                checkedListBoxTests.SetItemChecked(i, true);
+                                string testname = reader["TestName"].ToString();
+
+                                for (int i = 0; i < checkedListBoxTests.Items.Count; i++)
+                                {
+                                    if (checkedListBoxTests.Items[i].ToString() == testname)
+                                    {
+                                        checkedListBoxTests.SetItemChecked(i, true);
+                                    }
+                                }
                             }
                         }
-                    }
 
-                    reader.Close();
+                        MessageBox.Show("Patient Found");
 
-                    MessageBox.Show("Patient Found");
-
-                    string gridQuery =
-                        @"SELECT 
+                        string gridQuery =
+                            @"SELECT
                             b.UHID,
                             b.PatientName,
                             t.TestName,
@@ -442,82 +564,88 @@ VALUES
                           ON b.BookingID = t.BookingID
                           WHERE b.UHID = @uhid";
 
-                    SqlDataAdapter adapter = new SqlDataAdapter(gridQuery, connection);
+                        SqlDataAdapter adapter = new SqlDataAdapter(gridQuery, connection);
 
-                    adapter.SelectCommand.Parameters.AddWithValue("@uhid", txtUHID.Text);
+                        adapter.SelectCommand.Parameters.AddWithValue("@uhid", txtUHID.Text);
 
-                    DataTable table = new DataTable();
-                    adapter.Fill(table);
+                        DataTable table = new DataTable();
+                        adapter.Fill(table);
 
-                    dataGridView1.DataSource = table;
-
-                }
-            }
-
-            private void LabBookingForm_Shown(object sender, EventArgs e)
-            {
-                if (_autoAddVisit)
-                {
-                    if (string.IsNullOrEmpty(_initialUhid))
-                    {
-                        MessageBox.Show("Auto-add visit: UHID is empty.");
-                        return;
+                        dataGridView1.DataSource = table;
                     }
+                }
+            );
+        }
 
-                    try
+        private void LabBookingForm_Shown(object sender, EventArgs e)
+        {
+            if (_autoAddVisit)
+            {
+                if (string.IsNullOrEmpty(_initialUhid))
+                {
+                    MessageBox.Show("Auto-add visit: UHID is empty.");
+                    return;
+                }
+
+                OperationExecutor.Run(
+                    "Automatically add visit",
+                    delegate
                     {
-                        // debug: log start
-                        System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "LabBookingAutoAdd.log"),
-                            DateTime.Now + " - AutoAdd start for UHID=" + _initialUhid + "\n");
-
+                        OperationExecutor.WriteLog(
+                            DateTime.Now
+                                + " - AutoAdd start for UHID="
+                                + _initialUhid
+                                + Environment.NewLine
+                        );
                         AddVisitForUhid(_initialUhid, _initialPatientName);
-
-                        System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "LabBookingAutoAdd.log"),
-                            DateTime.Now + " - AutoAdd completed for UHID=" + _initialUhid + "\n");
+                        OperationExecutor.WriteLog(
+                            DateTime.Now
+                                + " - AutoAdd completed for UHID="
+                                + _initialUhid
+                                + Environment.NewLine
+                        );
                     }
-                    catch (Exception ex)
-                    {
-                        // show full exception and log it to help debugging
-                        string msg = "Failed to add visit: " + ex.ToString();
-                        System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "LabBookingAutoAdd.log"),
-                            DateTime.Now + " - ERROR for UHID=" + _initialUhid + " - " + ex.ToString() + "\n");
-                        MessageBox.Show(msg);
-                    }
-                }
+                );
             }
+        }
 
-            private void AddVisitForUhid(string uhid, string patientName)
+        private void AddVisitForUhid(string uhid, string patientName)
+        {
+            string connectionString =
+                "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
+
+            using (SqlConnection connection = new SqlConnection(connectionString))
             {
-                string connectionString =
-                    "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True";
+                connection.Open();
 
-                using (SqlConnection connection = new SqlConnection(connectionString))
+                // Get Age, Gender and PhoneNumber from Patients table
+                string patientQuery =
+                    @"SELECT Age, Gender, DoctorName, PhoneNumber FROM Patients WHERE UHID = @uhid";
+
+                SqlCommand patientCmd = new SqlCommand(patientQuery, connection);
+                patientCmd.Parameters.AddWithValue("@uhid", uhid);
+
+                int age = 0;
+                string gender = string.Empty;
+                string phone = string.Empty;
+
+                using (SqlDataReader reader = patientCmd.ExecuteReader())
                 {
-                    connection.Open();
-
-                    // Get Age, Gender and PhoneNumber from Patients table
-                    string patientQuery = @"SELECT Age, Gender, DoctorName, PhoneNumber FROM Patients WHERE UHID = @uhid";
-
-                    SqlCommand patientCmd = new SqlCommand(patientQuery, connection);
-                    patientCmd.Parameters.AddWithValue("@uhid", uhid);
-
-                    SqlDataReader reader = patientCmd.ExecuteReader();
-
-                    int age = 0;
-                    string gender = string.Empty;
-                    string phone = string.Empty;
-
-                    if (reader.Read())
+                    if (!reader.Read())
                     {
-                        int.TryParse(reader["Age"].ToString(), out age);
-                        gender = reader["Gender"].ToString();
-                        phone = reader["PhoneNumber"].ToString();
+                        throw new InvalidOperationException(
+                            "No patient was found for UHID '" + uhid + "'."
+                        );
                     }
 
-                    reader.Close();
+                    int.TryParse(reader["Age"].ToString(), out age);
+                    gender = reader["Gender"].ToString();
+                    phone = reader["PhoneNumber"].ToString();
+                }
 
-                    // Get latest tests string for this UHID from LabBooking/LabBookingTests
-                    string testQuery = @"
+                // Get latest tests string for this UHID from LabBooking/LabBookingTests
+                string testQuery =
+                    @"
                 SELECT STRING_AGG(lbt.TestName, ', ')
                 FROM LabBooking lb
                 JOIN LabBookingTests lbt
@@ -529,37 +657,37 @@ VALUES
                     WHERE UHID = @uhid
                 )";
 
-                    SqlCommand testCmd = new SqlCommand(testQuery, connection);
-                    testCmd.Parameters.AddWithValue("@uhid", uhid);
+                SqlCommand testCmd = new SqlCommand(testQuery, connection);
+                testCmd.Parameters.AddWithValue("@uhid", uhid);
 
-                    object testResult = testCmd.ExecuteScalar();
+                object testResult = testCmd.ExecuteScalar();
 
-                    string tests = string.Empty;
-                    if (testResult != null && testResult != DBNull.Value)
-                    {
-                        tests = testResult.ToString();
-                    }
+                string tests = string.Empty;
+                if (testResult != null && testResult != DBNull.Value)
+                {
+                    tests = testResult.ToString();
+                }
 
-                    // Insert Visit
-                    string insertQuery = @"
+                // Insert Visit
+                string insertQuery =
+                    @"
                     INSERT INTO PatientVisits
                         (UHID, PatientName, Age, Gender, VisitDate, Tests, PhoneNumber)
                     VALUES
                         (@uhid, @name, @age, @gender, GETDATE(), @tests, @phone)";
 
-                    SqlCommand insertCmd = new SqlCommand(insertQuery, connection);
-                    insertCmd.Parameters.AddWithValue("@uhid", uhid);
-                    insertCmd.Parameters.AddWithValue("@name", patientName);
-                    insertCmd.Parameters.AddWithValue("@age", age);
-                    insertCmd.Parameters.AddWithValue("@gender", gender);
-                    insertCmd.Parameters.AddWithValue("@tests", tests);
-                    insertCmd.Parameters.AddWithValue("@phone", phone);
+                SqlCommand insertCmd = new SqlCommand(insertQuery, connection);
+                insertCmd.Parameters.AddWithValue("@uhid", uhid);
+                insertCmd.Parameters.AddWithValue("@name", patientName);
+                insertCmd.Parameters.AddWithValue("@age", age);
+                insertCmd.Parameters.AddWithValue("@gender", gender);
+                insertCmd.Parameters.AddWithValue("@tests", tests);
+                insertCmd.Parameters.AddWithValue("@phone", phone);
 
-                    insertCmd.ExecuteNonQuery();
+                insertCmd.ExecuteNonQuery();
 
-                    MessageBox.Show("Visit Added Successfully!");
-                }
+                MessageBox.Show("Visit Added Successfully!");
             }
         }
     }
-    
+}

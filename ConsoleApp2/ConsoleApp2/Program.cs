@@ -3,36 +3,82 @@
 string connectionString =
     "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True;";
 
-using SqlConnection connection = new SqlConnection(connectionString);
-
-connection.Open();
-
 Console.Write("Enter Name: ");
-string name = Console.ReadLine();
+string name = Console.ReadLine() ?? string.Empty;
 
 Console.Write("Enter Age: ");
-int age = Convert.ToInt32(Console.ReadLine());
+int age = ReadInteger("Age");
 
 Console.Write("Enter Gender: ");
-string gender = Console.ReadLine();
+string gender = Console.ReadLine() ?? string.Empty;
 
 Console.Write("Enter Disease: ");
-string disease = Console.ReadLine();
+string disease = Console.ReadLine() ?? string.Empty;
 
 Console.Write("Enter PhoneNumber: ");
-long phonenumber = Convert.ToInt64(Console.ReadLine());
+long phonenumber = ReadLong("PhoneNumber");
 
 string query =
     "INSERT INTO Patients(Name, Age, Gender, Disease, PhoneNumber) VALUES (@name, @age, @gender, @disease, @phonenumber)";
 
-using SqlCommand command = new SqlCommand(query, connection);
+try
+{
+    using SqlConnection connection = new SqlConnection(connectionString);
+    connection.Open();
 
-command.Parameters.AddWithValue("@name", name);
-command.Parameters.AddWithValue("@age", age);
-command.Parameters.AddWithValue("@disease", disease);
-command.Parameters.AddWithValue("@gender", gender);
-command.Parameters.AddWithValue("@phonenumber", phonenumber);
+    using SqlCommand command = new SqlCommand(query, connection);
 
-command.ExecuteNonQuery();
+    command.Parameters.AddWithValue("@name", name);
+    command.Parameters.AddWithValue("@age", age);
+    command.Parameters.AddWithValue("@disease", disease);
+    command.Parameters.AddWithValue("@gender", gender);
+    command.Parameters.AddWithValue("@phonenumber", phonenumber);
 
-Console.WriteLine("Patient added successfully!");
+    int rowsAffected = command.ExecuteNonQuery();
+    if (rowsAffected == 0)
+    {
+        Console.Error.WriteLine("The patient was not added.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine("Patient added successfully!");
+}
+catch (SqlException exception)
+{
+    Console.Error.WriteLine(
+        "The patient could not be added because the database operation failed: {0}",
+        exception.Message);
+    Environment.ExitCode = 1;
+}
+catch (Exception exception)
+{
+    Console.Error.WriteLine(
+        "The patient could not be added: {0}",
+        exception.Message);
+    Environment.ExitCode = 1;
+}
+
+static int ReadInteger(string fieldName)
+{
+    while (true)
+    {
+        string input = Console.ReadLine() ?? string.Empty;
+        if (int.TryParse(input, out int value))
+            return value;
+
+        Console.Write("Please enter a valid number for {0}: ", fieldName);
+    }
+}
+
+static long ReadLong(string fieldName)
+{
+    while (true)
+    {
+        string input = Console.ReadLine() ?? string.Empty;
+        if (long.TryParse(input, out long value))
+            return value;
+
+        Console.Write("Please enter a valid number for {0}: ", fieldName);
+    }
+}

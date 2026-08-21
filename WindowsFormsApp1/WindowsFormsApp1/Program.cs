@@ -1,7 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace WindowsFormsApp1
@@ -14,9 +11,30 @@ namespace WindowsFormsApp1
         [STAThread]
         static void Main()
         {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += Application_ThreadException;
+            AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new HMS());
+        }
+
+        private static void Application_ThreadException(
+            object sender,
+            System.Threading.ThreadExceptionEventArgs e)
+        {
+            OperationExecutor.Report("UI thread", e.Exception);
+        }
+
+        private static void CurrentDomain_UnhandledException(
+            object sender,
+            UnhandledExceptionEventArgs e)
+        {
+            Exception exception = e.ExceptionObject as Exception;
+            if (exception == null)
+                exception = new Exception("An unknown application error occurred.");
+
+            OperationExecutor.Report("Application", exception);
         }
     }
 }
