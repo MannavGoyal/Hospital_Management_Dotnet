@@ -1,4 +1,5 @@
 ﻿    using HospitalManagement.Web.Models;
+    using HospitalManagement.Web.Services;
     using Microsoft.AspNetCore.Mvc;
 
     namespace HospitalManagement.Web.Controllers
@@ -6,10 +7,14 @@
         public class LabBookingController : Controller
         {
             private readonly HospitalDbContext _context;
+            private readonly LabBookingReceiptService _receipts;
 
-            public LabBookingController(HospitalDbContext context)
+            public LabBookingController(
+                HospitalDbContext context,
+                LabBookingReceiptService receipts)
             {
                 _context = context;
+                _receipts = receipts;
             }
 
             // Show all bookings
@@ -153,23 +158,7 @@
             if (booking == null)
                 return NotFound();
 
-            var visit = _context.PatientVisits
-            .FirstOrDefault(v => v.VisitId == booking.VisitId);
-
-            ViewBag.Visit = visit;
-
-            var tests = (from booked in _context.LabBookingTests
-                         join master in _context.TestMasters
-                         on booked.TestName equals master.TestName
-                         where booked.BookingId == bookingId
-                         select new
-                         {
-                             booked.TestName,
-                             master.Price
-                         }).ToList();
-
-            ViewBag.Tests = tests;
-            ViewBag.Total = tests.Sum(t => t.Price);
+            this.LoadReceipt(_receipts, _context, booking);
 
             return View(booking);
         }
@@ -185,23 +174,7 @@
                 return RedirectToAction("ViewVisits", "Visit");
             }
 
-            var visit = _context.PatientVisits
-            .FirstOrDefault(v => v.VisitId == booking.VisitId);
-
-            ViewBag.Visit = visit;
-
-            var tests = (from booked in _context.LabBookingTests
-                         join master in _context.TestMasters
-                         on booked.TestName equals master.TestName
-                         where booked.BookingId == booking.BookingId
-                         select new
-                         {
-                             booked.TestName,
-                             master.Price
-                         }).ToList();
-
-            ViewBag.Tests = tests;
-            ViewBag.Total = tests.Sum(t => t.Price);
+            this.LoadReceipt(_receipts, _context, booking);
 
             return View("Print", booking);
         }

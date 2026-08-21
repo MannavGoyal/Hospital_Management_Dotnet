@@ -15,12 +15,7 @@ namespace HospitalManagement.Web.Controllers
         public IActionResult Search(string searchText)
         {
             var visits = _context.PatientVisits
-                .Where(v =>
-                    (v.PatientName != null &&
-                     v.PatientName.Contains(searchText))
-                    ||
-                    (v.PhoneNumber != null &&
-                     v.PhoneNumber.Contains(searchText)))
+                .SearchByNameOrPhone(searchText)
                 .ToList();
 
             return View("ViewVisits", visits);
@@ -48,7 +43,7 @@ namespace HospitalManagement.Web.Controllers
                 DoctorName = patient.DoctorName,
                 VisitDate = DateOnly.FromDateTime(DateTime.Now)
             };
-            ViewBag.Doctors = _context.Doctors.ToList();
+            this.LoadDoctors(_context);
             return View(visit);
         }
 
@@ -68,9 +63,7 @@ namespace HospitalManagement.Web.Controllers
                     })
                     .ToList();
 
-                ViewBag.Doctors = _context.Doctors.ToList();
-
-                Console.WriteLine(ViewBag.Doctors.Count);
+                this.LoadDoctors(_context);
 
                 return View(visit);
             }
