@@ -210,11 +210,12 @@ This allows the application to maintain structured hospital data instead of stor
 
 ## Screenshots
 
-Screenshots of the application can be added below.
+Screenshots of the application:
 
 ### Patient Registration
 
-> Add screenshot here
+<img width="1877" height="958" alt="image" src="https://github.com/user-attachments/assets/8f9741bf-647d-4afd-9717-ab07cef9db3f" />
+
 
 ```text
 screenshots/patient-registration.png
@@ -222,7 +223,8 @@ screenshots/patient-registration.png
 
 ### Patient Records
 
-> Add screenshot here
+<img width="1870" height="958" alt="image" src="https://github.com/user-attachments/assets/055c0468-5b4d-4b8c-8f6e-6bc0c312fff4" />
+
 
 ```text
 screenshots/patient-list.png
@@ -230,7 +232,8 @@ screenshots/patient-list.png
 
 ### Patient Visits
 
-> Add screenshot here
+<img width="1872" height="957" alt="image" src="https://github.com/user-attachments/assets/a367f968-a477-4175-be74-8c7c03444e9e" />
+
 
 ```text
 screenshots/patient-visits.png
@@ -238,7 +241,8 @@ screenshots/patient-visits.png
 
 ### Laboratory Booking
 
-> Add screenshot here
+<img width="1870" height="958" alt="image" src="https://github.com/user-attachments/assets/9cefe08f-fff6-48b2-a649-61e4fd35a196" />
+
 
 ```text
 screenshots/lab-booking.png
@@ -260,13 +264,14 @@ Make sure the following are installed:
 Clone the repository:
 
 ```bash
-git clone <YOUR-GITHUB-REPOSITORY-URL>
+git clone <https://github.com/MannavGoyal/Hospital_Management_Dotnet>
 ```
 
 Navigate to the project directory:
 
 ```bash
-cd <PROJECT-DIRECTORY>
+cd <Hospital_Management_Dotnet
+>
 ```
 
 Restore the required packages:
@@ -337,7 +342,7 @@ This repository represents a software project developed during an internship. An
 
 ## Author
 
-**Naman**
+**Mannav Goyal**
 
 B.Tech Computer Science Engineering
 
