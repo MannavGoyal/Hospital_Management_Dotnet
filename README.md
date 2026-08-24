@@ -2,6 +2,8 @@
 
 A Hospital Management System developed during my internship at **Indus Hospital** using **C#/.NET and SQL Server**. The system was designed to digitize and streamline hospital workflows such as patient registration, patient visits, laboratory test booking, and related record management.
 
+This project is an independently developed prototype created during my internship at Indus Hospital to learn and demonstrate the organization's .NET technology stack. It is not the production hospital management system and does not contain production data or proprietary production code.
+
 ## Overview
 
 This project started as a **Windows Forms desktop application** and was later developed into a web-based application using **ASP.NET Core MVC and Entity Framework Core**.
