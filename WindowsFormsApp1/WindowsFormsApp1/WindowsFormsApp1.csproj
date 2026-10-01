@@ -48,6 +48,9 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="GridFormatting.cs" />
+    <Compile Include="HospitalDatabase.cs" />
+    <Compile Include="PatientVisitRepository.cs" />
     <Compile Include="Form1.cs">
       <SubType>Form</SubType>
     </Compile>

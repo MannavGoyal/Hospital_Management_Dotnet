@@ -25,7 +25,7 @@ public class PatientController : Controller
 
     public IActionResult Create()
     {
-        ViewBag.Doctors = _context.Doctors.ToList();
+        this.LoadDoctors(_context);
 
         return View();
     }
@@ -65,8 +65,7 @@ public class PatientController : Controller
         if (patient == null)
             return NotFound();
 
-        ViewBag.Doctors =
-            _context.Doctors.ToList();
+        this.LoadDoctors(_context);
 
         return View(patient);
     }
@@ -75,12 +74,7 @@ public class PatientController : Controller
     {
         var patients = _context.Patients
             .Include(p => p.Doctor)
-            .Where(p =>
-                (p.Name != null &&
-                 p.Name.Contains(searchText))
-                ||
-                (p.PhoneNumber != null &&
-                 p.PhoneNumber.Contains(searchText)))
+            .SearchByNameOrPhone(searchText)
             .ToList();
 
         return View("Index", patients);
@@ -91,7 +85,7 @@ public class PatientController : Controller
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.Doctors = _context.Doctors.ToList();
+            this.LoadDoctors(_context);
             return View(patient);
         }
 

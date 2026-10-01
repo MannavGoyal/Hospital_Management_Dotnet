@@ -1,7 +1,5 @@
 using HospitalManagement.Web.Models;
-using Microsoft.EntityFrameworkCore;
-
-using HospitalManagement.Web.Models;
+using HospitalManagement.Web.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +10,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<HospitalDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("HospitalDB")));
+
+builder.Services.AddScoped<LabBookingReceiptService>();
 
 var app = builder.Build();
 
