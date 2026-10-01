@@ -1,9 +1,17 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
-var client = new MongoClient(
-    "mongodb+srv://mannavgoyal2005_db_user:ri3fT5a2fFiOZQRg@cluster0.a0lpov4.mongodb.net/?appName=Cluster0"
-);
+var connectionString =
+    Environment.GetEnvironmentVariable("HOSPITALDB_MONGO_CONNECTION_STRING");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    Console.Error.WriteLine(
+        "Set the HOSPITALDB_MONGO_CONNECTION_STRING environment variable to the MongoDB connection string.");
+    return 1;
+}
+
+var client = new MongoClient(connectionString);
 
 var database = client.GetDatabase("HospitalDB");
 
@@ -16,4 +24,4 @@ foreach (var patient in patients)
     Console.WriteLine(patient);
 }
 
-Console.WriteLine("Patient inserted successfully!");
+return 0;

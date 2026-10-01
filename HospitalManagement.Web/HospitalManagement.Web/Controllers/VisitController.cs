@@ -12,8 +12,13 @@ namespace HospitalManagement.Web.Controllers
             _context = context;
         }
 
-        public IActionResult Search(string searchText)
+        public IActionResult Search(string? searchText)
         {
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
             var visits = _context.PatientVisits
                 .Where(v =>
                     (v.PatientName != null &&
@@ -57,23 +62,34 @@ namespace HospitalManagement.Web.Controllers
     PatientVisit visit,
     string action)
         {
+            var patient = _context.Patients
+                .FirstOrDefault(p => p.Uhid == visit.Uhid);
+
+            if (patient == null)
+            {
+                ModelState.AddModelError(nameof(visit.Uhid), "Unknown patient.");
+            }
+
+            if (!string.IsNullOrEmpty(visit.DoctorName) &&
+                !_context.Doctors.Any(d => d.DoctorName == visit.DoctorName))
+            {
+                ModelState.AddModelError(
+                    nameof(visit.DoctorName),
+                    "Please select a doctor from the list.");
+            }
+
             if (!ModelState.IsValid)
             {
-                var allErrors = ModelState
-                    .Where(x => x.Value.Errors.Count > 0)
-                    .Select(x => new
-                    {
-                        Field = x.Key,
-                        Errors = x.Value.Errors.Select(e => e.ErrorMessage).ToList()
-                    })
-                    .ToList();
-
                 ViewBag.Doctors = _context.Doctors.ToList();
-
-                Console.WriteLine(ViewBag.Doctors.Count);
 
                 return View(visit);
             }
+
+            // Demographics are owned by the patient record, never by the request.
+            visit.PatientName = patient!.Name;
+            visit.Age = patient.Age;
+            visit.Gender = patient.Gender;
+            visit.PhoneNumber = patient.PhoneNumber;
 
             visit.VisitDate =
                 DateOnly.FromDateTime(DateTime.Now);

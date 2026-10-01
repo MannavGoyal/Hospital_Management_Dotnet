@@ -37,6 +37,8 @@
                 BookingDate = DateOnly.FromDateTime(DateTime.Today)
             };
 
+            ViewBag.Tests = _context.TestMasters.ToList();
+
             return View(booking);
         }
 
@@ -66,8 +68,28 @@
                     "Please select at least one test.");
             }
 
+            var visit = _context.PatientVisits
+                .FirstOrDefault(v => v.VisitId == model.VisitId);
+
+            if (visit == null)
+            {
+                ModelState.AddModelError("", "Unknown visit.");
+            }
+
+            var selectedTests = KnownTests(model.SelectedTests);
+
+            if (model.SelectedTests != null &&
+                selectedTests.Count != model.SelectedTests.Distinct().Count())
+            {
+                ModelState.AddModelError(
+                    "",
+                    "One or more selected tests are not offered.");
+            }
+
             if (!ModelState.IsValid)
             {
+                ViewBag.Tests = _context.TestMasters.ToList();
+
                 return View(model);
             }
 
@@ -78,8 +100,9 @@
             {
                 booking = new LabBooking
                 {
-                    Uhid = model.Uhid,
-                    PatientName = model.PatientName,
+                    // Patient identity comes from the visit, not from the request.
+                    Uhid = visit!.Uhid,
+                    PatientName = visit.PatientName,
                     BookingDate = model.BookingDate,
                     VisitId = model.VisitId
                 };
@@ -88,7 +111,7 @@
                 _context.SaveChanges();
             }
 
-            foreach (var test in model.SelectedTests)
+            foreach (var test in selectedTests)
             {
                 bool exists = _context.LabBookingTests.Any(t =>
                     t.BookingId == booking.BookingId &&
@@ -123,26 +146,69 @@
             }
 
             [HttpPost]
-            public IActionResult Edit(LabBooking booking, string[] selectedTests)
+            public IActionResult Edit(LabBooking booking, string[]? selectedTests)
             {
-                _context.LabBookings.Update(booking);
+                var existing = _context.LabBookings.Find(booking.BookingId);
+
+                if (existing == null)
+                    return NotFound();
+
+                var tests = KnownTests(selectedTests);
+
+                if (selectedTests != null &&
+                    tests.Count != selectedTests.Distinct().Count())
+                {
+                    ModelState.AddModelError(
+                        "",
+                        "One or more selected tests are not offered.");
+                }
+
+                if (!ModelState.IsValid)
+                    return View(existing);
+
+                // Only the booking date is editable; identity fields stay as stored.
+                existing.BookingDate = booking.BookingDate;
+
+                foreach (var test in tests)
+                {
+                    bool exists = _context.LabBookingTests.Any(t =>
+                        t.BookingId == existing.BookingId &&
+                        t.TestName == test);
+
+                    if (!exists)
+                    {
+                        _context.LabBookingTests.Add(
+                            new LabBookingTest
+                            {
+                                BookingId = existing.BookingId,
+                                TestName = test
+                            });
+                    }
+                }
+
                 _context.SaveChanges();
 
-            foreach (var test in selectedTests)
-            {
-                LabBookingTest testEntry =
-                    new LabBookingTest
-                    {
-                        BookingId = booking.BookingId,
-                        TestName = test
-                    };
-
-                _context.LabBookingTests.Add(testEntry);
+                return RedirectToAction("ViewVisits", "Visit");
             }
 
-            _context.SaveChanges();
+            // Restricts free-text test names to the ones defined in TestMaster.
+            private List<string> KnownTests(IEnumerable<string>? requested)
+            {
+                if (requested == null)
+                    return new List<string>();
 
-            return RedirectToAction("ViewVisits", "Visit");
+                var names = requested
+                    .Where(t => !string.IsNullOrWhiteSpace(t))
+                    .Distinct()
+                    .ToList();
+
+                if (names.Count == 0)
+                    return new List<string>();
+
+                return _context.TestMasters
+                    .Where(m => m.TestName != null && names.Contains(m.TestName))
+                    .Select(m => m.TestName!)
+                    .ToList();
             }
 
         public IActionResult Print(int bookingId)
